@@ -27,3 +27,23 @@ def test_cli_compute_help(run_cli):
     assert "--input" in result.stdout
     assert "--output" in result.stdout
     assert "--nprocs" in result.stdout
+
+
+@pytest.mark.integration
+@pytest.mark.slow
+def test_cli_compute_e2e_si(run_cli, examples_dir, tmp_path):
+    """CLI compute on Si.cif produces a report directory."""
+    out = tmp_path / "out"
+    result = run_cli(
+        "compute",
+        "-i", str(examples_dir / "Si.cif"),
+        "-o", str(out),
+        "--supercell", "[[1,0,0],[0,1,0],[0,0,1]]",
+        "--mesh", "5,5,5",
+        "--no-plots",
+        timeout=300,
+    )
+    assert result.returncode == 0, result.stderr
+    si_dir = out / "Si"
+    assert (si_dir / "report.json").exists()
+    assert (out / "summary.json").exists()

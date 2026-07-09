@@ -96,8 +96,10 @@ def _parse_mesh(s: str) -> tuple[int, int, int]:
 
 
 def cmd_compute(args: argparse.Namespace) -> int:
-    """Run the compute command. Implemented in Phase 4 (parallel batch)."""
+    """Run the compute command on one or more structures."""
     from m3gnet_phonon.config import Config
+    from m3gnet_phonon.io import discover_inputs
+    from m3gnet_phonon.parallel import run_batch
 
     config = Config.from_yaml(Path(args.config) if args.config else None)
     overrides: dict = {}
@@ -119,12 +121,25 @@ def cmd_compute(args: argparse.Namespace) -> int:
         overrides["output_formats"] = ("json",)
     config = config.merge_cli(**overrides)
 
-    print(f"input:   {args.input}")
-    print(f"output:  {args.output}")
-    print(
-        f"config:  model={config.model_name}, mesh={config.mesh}, T={config.temperature} K"
+    paths = discover_inputs(args.input)
+    # Derive material_id from filename stem
+    structures = []
+    for p in paths:
+        mid = p.stem if p.suffix else p.name
+        structures.append((mid, p))
+
+    output_dir = Path(args.output)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    reports = run_batch(structures, config, output_dir=output_dir, nprocs=config.nprocs)
+
+    n_success = sum(1 for r in reports if r.status == "success")
+    n_unstable = sum(
+        1 for r in reports if r.status == "success" and not r.dynamically_stable
     )
-    print("(Full compute pipeline will be implemented in later phases.)")
+    print(
+        f"Done. {n_success}/{len(reports)} succeeded; {n_unstable} dynamically unstable."
+    )
     return 0
 
 
