@@ -68,14 +68,16 @@ def _process_one(args):
             )
         except Exception as e:
             r = _failed_report(material_id, structure, config, "relax_failed", str(e))
-            write_report(r, report_path, output_formats=("json",))
+            write_report(r, report_path, output_formats=config.output_formats)
             return r
 
         if not relax_result.converged:
             r = _failed_report(material_id, relax_result.structure, config,
-                                "relax_failed", "Did not converge within step limit")
+                                "relax_failed",
+                                f"Strategy: {getattr(relax_result, 'strategy', 'unknown')}, "
+                                f"Did not converge within step limit")
             r.relax_energy_eV = relax_result.energy
-            write_report(r, report_path, output_formats=("json",))
+            write_report(r, report_path, output_formats=config.output_formats)
             return r
 
         # Phonon calculation
@@ -96,7 +98,7 @@ def _process_one(args):
         report.supercell_matrix = [list(r) for r in config.supercell_matrix]
         report.mesh = list(config.mesh)
         report.displacement = config.displacement
-        write_report(report, report_path, output_formats=("json",))
+        write_report(report, report_path, output_formats=config.output_formats)
         return report
 
     except Exception as e:
@@ -105,7 +107,7 @@ def _process_one(args):
             r = _failed_report(material_id, s, config, "computation_error", str(e))
         except Exception:
             r = _minimal_failed_report(material_id, config, "computation_error", str(e))
-        write_report(r, report_path, output_formats=("json",))
+        write_report(r, report_path, output_formats=config.output_formats)
         return r
 
 
@@ -151,8 +153,9 @@ def main():
     parser.add_argument("--mesh", default="15,15,15", help="q-mesh")
     parser.add_argument("--displacement", type=float, default=0.01)
     parser.add_argument("--fmax", type=float, default=0.005)
-    parser.add_argument("--steps", type=int, default=200)
+    parser.add_argument("--steps", type=int, default=300)
     parser.add_argument("--no-relax", action="store_true", help="Skip geometry relaxation")
+    parser.add_argument("--no-plots", action="store_true", help="Skip PNG generation")
     parser.add_argument("--limit", type=int, default=None,
                         help="Process only the first N structures (for testing)")
     args = parser.parse_args()
@@ -166,7 +169,7 @@ def main():
         fmax=args.fmax,
         steps=args.steps,
         relax_cell=not args.no_relax,
-        output_formats=("json",),
+        output_formats=("json",) if args.no_plots else ("json", "png"),
     )
 
     # Discover inputs

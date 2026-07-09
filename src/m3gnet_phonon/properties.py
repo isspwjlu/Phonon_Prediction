@@ -178,10 +178,35 @@ def compute_all(
     try:
         ph.auto_band_structure()
         bs = ph.get_band_structure_dict()
+        # Convert numpy arrays to lists; segments have different lengths, so
+        # we cannot use np.asarray. Use tolist() on each segment.
+        def _seg_to_list(v):
+            """Convert phonopy segment data (array-like of array-like) to nested list."""
+            out = []
+            for seg in v:
+                if hasattr(seg, "tolist"):
+                    out.append(seg.tolist())
+                else:
+                    out.append(list(seg))
+            return out
+
+        # qpoints is nested: each segment is a list of 3D points
+        def _qpoints_to_list(v):
+            out = []
+            for seg in v:
+                seg_list = []
+                for pt in seg:
+                    if hasattr(pt, "tolist"):
+                        seg_list.append(pt.tolist())
+                    else:
+                        seg_list.append(list(pt))
+                out.append(seg_list)
+            return out
+
         phonon_band = {
-            "qpoints": bs.get("qpoints", []),
-            "distances": bs.get("distances", []),
-            "frequencies": bs.get("frequencies", []),
+            "qpoints": _qpoints_to_list(bs.get("qpoints", [])),
+            "distances": _seg_to_list(bs.get("distances", [])),
+            "frequencies": _seg_to_list(bs.get("frequencies", [])),
         }
     except Exception as e:
         phonon_band = {"error": str(e)}
@@ -194,8 +219,9 @@ def compute_all(
     }
 
     # DOS dict (raw; output.py bins and plots)
+    # mesh_dict["frequencies"] has shape (n_q, n_modes); flatten to 1D list
     phonon_dos = {
-        "frequencies_THz": mesh_dict["frequencies"].tolist(),
+        "frequencies_THz": mesh_dict["frequencies"].flatten().tolist(),
     }
 
     t1 = time.time()
