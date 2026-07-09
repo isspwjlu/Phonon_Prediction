@@ -1,0 +1,27 @@
+# Default configuration for M3GNet_Phonon
+# CLI flags override these; user YAML files override this file.
+model:
+  name: M3GNet-MP-2021.2.8-PES
+  device: auto
+
+phonon:
+  supercell_matrix: [[2, 0, 0], [0, 2, 0], [0, 0, 2]]
+  displacement: 0.01   # Angstrom
+  mesh: [20, 20, 20]
+  temperature: 300     # K
+  symprec: 1.0e-5
+
+relax:
+  fmax: 0.005          # eV/Angstrom
+  steps: 500
+  fix_symmetry: true
+  relax_cell: true
+
+stability:
+  imaginary_threshold: -50   # K
+
+output:
+  formats: [json, png]
+
+parallel:
+  nprocs: 1
