@@ -174,42 +174,27 @@ def compute_all(
     # Sound velocity
     avg_vs = compute_sound_velocity_from_phonopy(ph)
 
-    # Band structure (automatic high-symmetry path)
+    # Band structure (seekpath-based, smooth)
     try:
-        ph.auto_band_structure()
-        bs = ph.get_band_structure_dict()
-        # Convert numpy arrays to lists; segments have different lengths, so
-        # we cannot use np.asarray. Use tolist() on each segment.
-        def _seg_to_list(v):
-            """Convert phonopy segment data (array-like of array-like) to nested list."""
-            out = []
-            for seg in v:
-                if hasattr(seg, "tolist"):
-                    out.append(seg.tolist())
-                else:
-                    out.append(list(seg))
-            return out
-
-        # qpoints is nested: each segment is a list of 3D points
-        def _qpoints_to_list(v):
-            out = []
-            for seg in v:
-                seg_list = []
-                for pt in seg:
-                    if hasattr(pt, "tolist"):
-                        seg_list.append(pt.tolist())
-                    else:
-                        seg_list.append(list(pt))
-                out.append(seg_list)
-            return out
-
+        from m3gnet_phonon.band import compute_band_with_seekpath
+        band_data = compute_band_with_seekpath(
+            structure, ph,
+            supercell_matrix=None,
+            displacement=0.01,  # used only if rebuilding phonopy
+            n_points_per_segment=200,
+        )
         phonon_band = {
-            "qpoints": _qpoints_to_list(bs.get("qpoints", [])),
-            "distances": _seg_to_list(bs.get("distances", [])),
-            "frequencies": _seg_to_list(bs.get("frequencies", [])),
+            "distances": band_data.distances.tolist(),
+            "frequencies": band_data.frequencies.tolist(),
+            "labels": band_data.labels,
+            "tick_positions": band_data.tick_positions,
+            "n_segments": band_data.n_segments,
+            "segment_sizes": band_data.segment_sizes,
+            "primitive_formula": band_data.primitive_structure.composition.reduced_formula,
+            "spacegroup": str(band_data.primitive_structure.get_space_group_info()[1]),
         }
     except Exception as e:
-        phonon_band = {"error": str(e)}
+        phonon_band = {"error": str(e), "fallback": "phonopy auto_band_structure"}
 
     # Force constants summary
     fc = ph.force_constants

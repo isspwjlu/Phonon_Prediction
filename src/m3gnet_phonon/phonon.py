@@ -67,6 +67,10 @@ def build_and_compute(
     ph.produce_force_constants()
     ph.symmetrize_force_constants()
 
+    # Store the calculator on the phonopy object for later use (e.g., band
+    # structure recomputation with seekpath)
+    ph._calculator = calculator
+
     # Commensurate q-points (those matching the supercell)
     commensurate_q = get_commensurate_points(ph.supercell_matrix)
     freqs = np.array([ph.get_frequencies(q) for q in commensurate_q])
