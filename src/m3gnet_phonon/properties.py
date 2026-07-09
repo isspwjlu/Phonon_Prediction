@@ -29,6 +29,19 @@ def evcell_to_kjmol(energy_eV: float, n_formula_units: int) -> float:
     return energy_eV * 96.485 / n_formula_units
 
 
+def _count_formula_units(composition) -> int:
+    """Return the number of formula units in a pymatgen Composition.
+
+    Uses the GCD of element counts. For Si8 → 8, for Si8O4 → 4, for Na4Cl4 → 4.
+    """
+    from math import gcd
+    from functools import reduce
+    counts = [int(round(c)) for c in composition.values()]
+    if not counts or any(c <= 0 for c in counts):
+        return 1
+    return max(1, reduce(gcd, counts))
+
+
 # ---------- individual property functions (testable in isolation) ----------
 
 def compute_max_freq_K(commensurate_freqs_THz) -> float:
@@ -127,6 +140,11 @@ def compute_all(
     t0 = time.time()
     ph = phonon_data.phonopy
 
+    # DOS / mesh must be run FIRST, before run_thermal_properties
+    ph.run_mesh(list(phonon_data.mesh))
+    mesh_dict = ph.get_mesh_dict()
+    freqs_mesh = mesh_dict["frequencies"].flatten()
+
     # Thermal properties (run on a temperature grid including requested T)
     t_min, t_max = 0.0, max(temperature * 2, 1000.0)
     t_step = max(1, int(temperature / 30)) if temperature > 0 else 10
@@ -141,15 +159,10 @@ def compute_all(
     t_arr = np.asarray(thermal_dict["temperatures"])
     idx = int(np.argmin(np.abs(t_arr - temperature)))
 
-    n_formula = max(1, structure.composition.num_formula_units)
+    n_formula = _count_formula_units(structure.composition)
     free_kjmol = evcell_to_kjmol(
         float(thermal_dict["free_energy"][idx]), n_formula
     )
-
-    # DOS via mesh run
-    ph.run_mesh(list(phonon_data.mesh))
-    mesh_dict = ph.get_mesh_dict()
-    freqs_mesh = mesh_dict["frequencies"].flatten()
 
     # Max frequency
     max_freq_K = compute_max_freq_K(phonon_data.commensurate_frequencies)

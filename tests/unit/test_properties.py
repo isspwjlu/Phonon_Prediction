@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from pymatgen.core import Composition
 
 from m3gnet_phonon.properties import (
     PhononReport,
@@ -10,7 +11,28 @@ from m3gnet_phonon.properties import (
     compute_max_freq_K,
     compute_dynamical_stability,
     compute_sound_velocity_from_phonopy,
+    _count_formula_units,
 )
+
+
+def test_count_formula_units_si8():
+    """Si8 → 8 formula units."""
+    assert _count_formula_units(Composition("Si8")) == 8
+
+
+def test_count_formula_units_single_atom():
+    """Si1 → 1 formula unit."""
+    assert _count_formula_units(Composition("Si1")) == 1
+
+
+def test_count_formula_units_binary():
+    """Na4Cl4 → 4 formula units of NaCl."""
+    assert _count_formula_units(Composition("Na4Cl4")) == 4
+
+
+def test_count_formula_units_complex():
+    """Mg2Al4Si8O24 → 2 formula units of MgAl2Si4O12."""
+    assert _count_formula_units(Composition("Mg2Al4Si8O24")) == 2
 
 
 def test_thz_to_kelvin():
