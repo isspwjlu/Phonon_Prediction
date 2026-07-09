@@ -78,7 +78,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_compute.add_argument(
         "--model-name",
         default=None,
-        help="MatGL M3GNet model name (default: M3GNet-MP-2021.2.8-PES).",
+        help="MatGL M3GNet model name (default: M3GNet-PES-MatPES-PBE-2025.2).",
     )
     p_compute.set_defaults(func=cmd_compute)
     return parser

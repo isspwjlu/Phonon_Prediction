@@ -13,7 +13,7 @@ import yaml
 class Config:
     """Immutable configuration for a phonon calculation run."""
 
-    model_name: str = "M3GNet-MP-2021.2.8-PES"
+    model_name: str = "M3GNet-PES-MatPES-PBE-2025.2"
     device: str = "auto"  # auto | cpu | cuda
 
     # Phonon calculation
