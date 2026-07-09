@@ -103,7 +103,7 @@ If you use this software, please cite:
 
 - Chen, C. & Ong, S. P. *A universal graph deep learning interatomic potential for the periodic table.* Nature Computational Science 2, 718–728 (2022). DOI: [10.1038/s43588-022-00349-3](https://doi.org/10.1038/s43588-022-00349-3)
 - Loew, A. et al. *Universal machine learning interatomic potentials are ready for phonons.* npj Computational Materials 11:178 (2025). DOI: [10.1038/s41524-025-01650-1](https://doi.org/10.1038/s41524-025-01650-1)
-- Togo, A. *First-principles phonon calculations with Phonopy and Phono3py.* J. Phys. Soc. Jpn. 92, 012001 (2023).
+- Togo, A. *First-principles phonon calculations with Phonopy and Phono3py.* J. Phys. Soc. Jpn. 92, 012001 (2023). DOI: [10.7566/JPSJ.92.012001](https://doi.org/10.7566/JPSJ.92.012001)
 
 ## License
 
