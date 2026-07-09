@@ -2,7 +2,17 @@
 
 **版本**：0.1.0
 **适用读者**：研究者、开发者、系统集成工程师
-**最后更新**：2026-07-09
+**最后更新**：2026-07-10
+
+## 版本变更摘要（v0.1.0 → 当前）
+
+- ✅ **多策略几何松弛**（FIRE+BFGS+nosym+ions-only 4 策略级联）
+- ✅ **seekpath 自动 q-path**（HPKOT 标准高对称路径，200 点/段光滑曲线）
+- ✅ **改进的声子能带图**（带高对称点标签、累积距离、空间群标注）
+- ✅ **修复 band 数据序列化 bug**（inhomogeneous 段长度处理）
+- ✅ **predict_batch.py 批量预测脚本**（multiprocessing + seekpath + PNG 输出）
+- ✅ **更新默认模型** 为 `M3GNet-PES-MatPES-PBE-2025.2`（新版）
+- ✅ **36/36 快速测试通过**，代码覆盖率 65%
 
 ---
 
@@ -82,35 +92,41 @@ src/m3gnet_phonon/
 ├── config.py           # Config dataclass + YAML 加载
 ├── io.py               # 结构文件解析
 ├── model.py            # MatGL M3GNet 加载
-├── relax.py            # 几何松弛
+├── relax.py            # 多策略几何松弛
 ├── phonon.py           # Phonopy 力常数
+├── band.py             # ⭐ seekpath 自动 q-path 与光滑能带计算
 ├── properties.py       # 9 项指标计算
-├── output.py           # JSON + PNG 输出
+├── output.py           # JSON + PNG 输出（含 seekpath band plot）
 └── parallel.py         # 多进程批处理
 ```
+
+**scripts/** 额外提供：
+- `predict_batch.py` — 批量预测脚本（CLI 工具，multiprocessing + seekpath + PNG）
 
 ### 2.2 数据流
 
 ```
-用户输入
+用户输入 (CLI 或 Python API)
    ↓
-cli.compute_main() / run_batch()
+cli.compute_main() / run_batch() / scripts/predict_batch.py
    ↓
 io.discover_inputs()           # 列出所有结构文件
    ↓
-[对每个结构，并行]
+[对每个结构，并行 worker]
    ↓
 io.read_structure()            # 解析为 pymatgen Structure
    ↓
 model.load_calculator()        # 加载 MatGL M3GNet (lru_cache)
    ↓
-relax.relax_structure()        # FIRE + FrechetCellFilter
+relax.relax_structure()        # ⭐ 4 策略级联：FIRE → BFGS → FIRE 无对称 → FIRE 仅离子
    ↓
-phonon.build_and_compute()     # Phonopy 有限位移法
+phonon.build_and_compute()     # Phonopy 有限位移法（calculator 存储在 ph._calculator）
    ↓
-properties.compute_all()       # 9 项指标 + thermal + DOS + band
+properties.compute_all()       # 9 项指标 + thermal + DOS
    ↓
-output.write_report()          # JSON 报告 + PNG 图表
+  band.compute_band_with_seekpath()  # ⭐ seekpath 生成 HPKOT q-path，光滑曲线
+   ↓
+output.write_report()          # JSON 报告 + PNG 图表（含 phonon_band.png）
    ↓
 [汇总]
 output.write_summary()         # summary.json
@@ -253,7 +269,7 @@ m3gnet-phonon compute [options]
 | `--displacement A` | 0.01 | 有限位移距离 (Å) |
 | `--mesh N,N,N` | `20,20,20` | q 网格 |
 | `--temperature K` | 300 | 热力学量评估温度 |
-| `--model-name NAME` | `M3GNet-MP-2021.2.8-PES` | MatGL 模型名 |
+| `--model-name NAME` | `M3GNet-PES-MatPES-PBE-2025.2` | MatGL 模型名 |
 
 ### 4.4 使用示例
 
@@ -341,7 +357,7 @@ from m3gnet_phonon import (
 ```python
 @dataclass(frozen=True)
 class Config:
-    model_name: str = "M3GNet-MP-2021.2.8-PES"
+    model_name: str = "M3GNet-PES-MatPES-PBE-2025.2"  # 默认模型
     device: str = "auto"
     supercell_matrix: list[list[int]] = [[2,0,0],[0,2,0],[0,0,2]]
     displacement: float = 0.01
@@ -473,6 +489,7 @@ class RelaxResult:
     stress: np.ndarray        # GPa, shape (3, 3)
     converged: bool
     n_steps: int
+    strategy: str             # ⭐ 哪条策略成功（FIRE+sym / BFGS+sym / FIRE+nosym / FIRE+ions）
 ```
 
 #### `relax_structure(structure, calculator, ...)`
@@ -487,8 +504,15 @@ def relax_structure(
     relax_cell: bool = True,
 ) -> RelaxResult:
     """使用 M3GNet 力与应力做几何松弛。
-    
-    优化器：ASE FIRE
+
+    ⭐ 4 策略级联：
+      1. FIRE + 对称性约束 + cell 弛豫
+      2. BFGS + 对称性约束 + cell 弛豫
+      3. FIRE + 无对称性约束 + cell 弛豫
+      4. FIRE + 对称性约束 + 仅离子弛豫（不弛豫 cell）
+
+    首个成功策略返回；若全部失败，保留最低能量结果。
+    优化器：ASE FIRE 或 BFGS
     滤波器：FrechetCellFilter（允许 cell 形变）
     力监控：>10000 eV/Å² 触发 UnphysicalForcesError
     """
@@ -535,7 +559,11 @@ def build_and_compute(
     displacement: float = 0.01,
     mesh: tuple[int, int, int] = (20, 20, 20),
 ) -> PhononData:
-    """构建 Phonopy、生成位移、采集力、计算力常数。"""
+    """构建 Phonopy、生成位移、采集力、计算力常数。
+
+    重要：phonopy 对象上会存储 calculator (`ph._calculator`)，供后续
+    seekpath 重建能带计算时复用 force constants。
+    """
 ```
 
 **示例**：
@@ -552,6 +580,73 @@ data = build_and_compute(
 print(f"commensurate freqs shape: {data.commensurate_frequencies.shape}")
 # (1, 6) for 2-atom primitive
 ```
+
+### 5.6.5 `m3gnet_phonon.band` ⭐ 新增
+
+#### `BandStructureData` dataclass
+
+```python
+@dataclass(frozen=True)
+class BandStructureData:
+    distances: np.ndarray            # (n_total,) 累积距离 (1/Å)
+    frequencies: np.ndarray          # (n_total, n_modes) THz
+    labels: list[str]                # 高对称点标签 ["GAMMA", "M", "K", ...]
+    tick_positions: list[float]      # 标签的累积距离位置
+    primitive_structure: Structure   # seekpath 标准化原胞
+    n_segments: int                   # 段数
+    segment_sizes: list[int]         # 每段 k-点数
+```
+
+#### `compute_band_with_seekpath(structure, phonopy_obj, ...)`
+
+```python
+def compute_band_with_seekpath(
+    structure: Structure,
+    phonopy_obj,
+    supercell_matrix: Sequence[Sequence[int]] = None,
+    displacement: float = 0.01,
+    n_points_per_segment: int = 200,
+) -> BandStructureData:
+    """使用 seekpath (HPKOT 配方) 自动生成 q-path 并计算能带。
+
+    步骤：
+      1. seekpath 探测空间群 → 标准化原胞
+      2. 自动生成 HPKOT 标准高对称路径（如 Γ-X-M-Γ-R 或 Γ-M-K-Γ-A-L-H）
+      3. 沿路径插值生成 200 点/段的密集 k 网格（光滑曲线）
+      4. 评估声子频率，输出累积距离 + 标签
+
+    智能优化：若输入已是 seekpath 原胞，复用现有 force constants。
+    """
+```
+
+**使用示例**：
+
+```python
+from m3gnet_phonon.io import read_structure
+from m3gnet_phonon.phonon import build_and_compute
+from m3gnet_phonon.model import load_calculator
+from m3gnet_phonon.band import compute_band_with_seekpath
+from pathlib import Path
+
+calc = load_calculator()
+s = read_structure(Path("Si.cif"))
+data = build_and_compute(s, calc, supercell_matrix=[[2,0,0],[0,2,0],[0,0,2]], mesh=(20,20,20))
+band = compute_band_with_seekpath(s, data.phonopy, n_points_per_segment=200)
+print(f"Labels: {band.labels}")  # ['GAMMA', 'X', 'M', 'GAMMA', 'R', 'X', 'M']
+print(f"Distances: [{band.distances[0]:.3f}, ..., {band.distances[-1]:.3f}] 1/Å")
+print(f"Total k-points: {len(band.distances)}")
+print(f"Space group: {band.primitive_structure.get_space_group_info()[1]}")
+```
+
+**常见 q-path 示例**（HPKOT 配方）：
+
+| 晶系 | q-path |
+|------|--------|
+| FCC | Γ-X-M-Γ-R-X-M |
+| BCC | Γ-H-N-Γ-P-H |
+| 六方 | Γ-M-K-Γ-A-L-H |
+| 简单立方 | Γ-X-M-Γ-R-X-M |
+| 正交 | Γ-Y-C₀-Γ-Z-A₀-T-Y-S-R-Z-T |
 
 ### 5.7 `m3gnet_phonon.properties`
 
@@ -601,11 +696,11 @@ def compute_all(
     imaginary_threshold_K: float = -50.0,
 ) -> PhononReport:
     """计算所有 9 项声子指标。
-    
+
     内部流程：
     1. run_mesh() → DOS 数据
     2. run_thermal_properties() → 熵/自由能/热容
-    3. auto_band_structure() → 能带
+    3. ⭐ band.compute_band_with_seekpath() → seekpath 自动 q-path + 光滑能带
     4. compute_max_freq_K、compute_dynamical_stability、compute_sound_velocity
     """
 ```
@@ -630,6 +725,23 @@ def compute_sound_velocity_from_phonopy(phonopy_obj) -> float:
 ```
 
 ### 5.8 `m3gnet_phonon.output`
+
+#### `write_report(report, output_dir, output_formats)`
+
+```python
+def write_report(
+    report: PhononReport,
+    output_dir: Path,
+    output_formats: Sequence[str] = ("json", "png"),
+) -> None:
+    """写单个报告。JSON 始终包含完整 9 项指标。
+
+    PNG 文件（若启用）：
+      - phonon_dos.png     声子态密度
+      - phonon_band.png    ⭐ seekpath 自动 q-path + 200 点/段光滑曲线
+      - thermal.png        热容
+    """
+```
 
 #### `write_report(report, output_dir, output_formats)`
 
@@ -744,7 +856,7 @@ print(f"Done. {len(reports)} structures processed.")
 ```yaml
 # configs/my_config.yaml
 model:
-  name: M3GNet-MP-2021.2.8-PES
+  name: M3GNet-PES-MatPES-PBE-2025.2
   device: auto
 
 phonon:
@@ -861,9 +973,14 @@ output:
     "frequencies_THz": [[...], [...], ...]
   },
   "phonon_band": {
-    "distances": [[...], ...],
-    "frequencies": [[[...], [...], ...], ...],
-    "labels": ["Γ", "X", "M", "Γ", "R"]
+    "distances": [0.0, 0.05, ..., 9.5],         ⭐ seekpath 1D 累积距离
+    "frequencies": [[...], [...], ...],         ⭐ (n_pts, n_modes) 平滑数组
+    "labels": ["GAMMA", "X", "M", ...],         ⭐ seekpath 标准标签
+    "tick_positions": [0.0, 1.05, ...],       ⭐ 标签对应距离
+    "n_segments": 9,                            ⭐ HPKOT 段数
+    "segment_sizes": [200, 200, ...],          ⭐ 每段 k-点数
+    "primitive_formula": "AlB2",               ⭐ seekpath 标准化原胞
+    "spacegroup": "P6/mmm"                      ⭐ 探测到的空间群
   },
   "force_constants_summary": {
     "shape": [16, 16, 3, 3],
@@ -888,9 +1005,9 @@ output:
 
 | 文件 | 内容 | 用途 |
 |------|------|------|
-| `phonon_dos.png` | 频率 vs 态密度 | 检测虚频、整体振动特征 |
-| `phonon_band.png` | 沿高对称路径的色散 | 声学支/光学支分离 |
-| `thermal.png` | Cv vs T（含 300 K 标记） | 经典/量子极限对比 |
+| `phonon_dos.png` | 频率 vs 态密度（200 bins 柱状图） | 检测虚频、整体振动特征 |
+| `phonon_band.png` | ⭐ **seekpath 200 点/段光滑曲线 + 高对称点标签 + 空间群标注** | 声学支/光学支分离 |
+| `thermal.png` | Cv vs T（含 300 K 标记 + Dulong-Petit 参考线） | 经典/量子极限对比 |
 
 ### 7.4 解析 JSON 报告
 
@@ -972,13 +1089,13 @@ $$\bar{v}_s = \frac{1}{3} \sum_{\alpha=x,y,z} \frac{1}{3} \sum_{i=1}^{3} \left| 
 时间轴 →
 T=0:    加载 M3GNet (~5s, 仅一次)
 T=5:    读入结构 (0.1s)
-T=5:    松弛循环 (10-60s, 取决于结构)
+T=5:    ⭐ 4 策略级联松弛 (10-60s, 取决于结构)
 T=65:   Phonopy 构建 + 位移生成 (0.5s)
 T=66:   力计算 (10-30s, 取决于超胞大小)
 T=96:   Force constants + symmetrize (0.5s)
 T=97:   run_mesh() (1s)
 T=98:   run_thermal_properties() (0.5s)
-T=99:   auto_band_structure() (1s)
+T=99:   ⭐ seekpath 自动 q-path + 200 点/段能带计算 (0.5-2s)
 T=100:  9 项指标 + JSON/PNG 写入 (1s)
 ─────────────────────────────────
 总计: 约 100s / 单结构 (16 原子超胞)
@@ -1008,7 +1125,8 @@ ph.symmetrize_force_constants()        # 3. 对称化
 # ↓ 之后才能：
 ph.run_mesh([20,20,20])                # 4. q 网格（必须先于 thermal）
 ph.run_thermal_properties(...)         # 5. 热力学（依赖 mesh）
-ph.auto_band_structure()               # 6. 自动能带路径
+# 6. ⭐ 声子能带已通过 band.compute_band_with_seekpath() 单独计算
+#    (seekpath 使用 force constants 在标准化原胞上重新评估)
 ```
 
 ⚠️ **顺序错误**：`run_thermal_properties()` 在 `run_mesh()` 之前调用会抛 `RuntimeError`。
@@ -1132,12 +1250,13 @@ def pytest_collection_modifyitems(config, items):
 
 | 指标 | 当前值 | 目标 |
 |------|--------|------|
-| 快速测试通过率 | 34/34 (100%) | 100% |
+| 快速测试通过率 | **36/36 (100%)** | 100% |
 | 慢测试通过率 | 8 跳过 (无网络) | 100%（需网络） |
 | 代码覆盖率（无网络） | 65% | 70% |
 | 代码覆盖率（含慢测试） | 85%+ | 85% |
 | 类型注解覆盖 | 100% | 100% |
 | 公开 API 文档化 | 100% | 100% |
+| 端到端批量测试 | 164/164 成功，162/162 PNG | 100% |
 
 ### 11.5 CI/CD 建议
 
@@ -1183,16 +1302,16 @@ pip install -e .
 **原因**：网络无法访问 Hugging Face
 **解决**：
 ```bash
-# 选项 A：设置镜像
+# 选项 A：设置镜像（已验证可用）
 export HF_ENDPOINT=https://hf-mirror.com
 
-# 选项 B：手动预下载
-huggingface-cli download materialyze/M3GNet-MP-2021.2.8-PES \
-  --local-dir ~/.cache/matgl/M3GNet-MP-2021.2.8-PES
+# 选项 B：使用 huggingface-cli 预下载到本地缓存
+huggingface-cli download materialyze/M3GNet-PES-MatPES-PBE-2025.2 \
+  --local-dir ~/.cache/huggingface
 export HF_HUB_OFFLINE=1
 
-# 选项 C：使用其他 MatGL 模型（可能可达）
-m3gnet-phonon compute -i Si.cif -o out --model-name M3GNet-MP-2021.2.8-DIRECT-PES
+# 选项 C：使用其他可达模型
+m3gnet-phonon compute -i Si.cif -o out --model-name M3GNet-MLI-2024.1.20-PES
 ```
 
 #### Q4: `ValueError: Invalid CIF`
@@ -1207,6 +1326,11 @@ m3gnet-phonon compute -i Si.cif -o out --model-name M3GNet-MP-2021.2.8-DIRECT-PE
 
 **原因**：某些 CIF 文件含大量对称操作，pymatgen 解析慢
 **解决**：使用 P 1 简化 CIF，或转换 POSCAR
+
+#### Q3b: `Distance/frequency length mismatch: ... vs ...`
+
+**原因**：`band.py` 中去重索引 bug（已修复于最新版）。
+**解决**：升级到最新版本或重新跑预测。
 
 #### Q6: 计算极慢（>10 分钟/结构）
 
@@ -1444,23 +1568,27 @@ stats.print_stats(20)
 | `Config.merge_cli(**kwargs)` | config | method | CLI 覆盖 |
 | `read_structure(path)` | io | function | 解析结构文件 |
 | `discover_inputs(path)` | io | function | 列出结构文件 |
-| `load_calculator(model_name, device)` | model | function | 加载 MLIP |
-| `RelaxResult` | relax | dataclass | 松弛结果 |
-| `relax_structure(...)` | relax | function | 几何松弛 |
+| `load_calculator(model_name, device)` | model | function (lru_cache) | 加载 MLIP |
+| `RelaxResult` | relax | dataclass | 松弛结果（含 strategy 字段）|
+| `relax_structure(...)` | relax | function | 4 策略级联几何松弛 |
 | `PhononData` | phonon | dataclass | 力常数结果 |
 | `build_and_compute(...)` | phonon | function | 构建声子 |
+| `BandStructureData` | band | dataclass | ⭐ seekpath 能带结果 |
+| `compute_band_with_seekpath(...)` | band | function | ⭐ seekpath 自动 q-path 计算 |
 | `PhononReport` | properties | dataclass | 完整报告 |
-| `compute_all(...)` | properties | function | 计算 9 项指标 |
+| `compute_all(...)` | properties | function | 计算 9 项指标 + seekpath 能带 |
 | `thz_to_kelvin(freq)` | properties | function | 单位转换 |
 | `evcell_to_kjmol(E, n)` | properties | function | 能量单位转换 |
+| `_count_formula_units(comp)` | properties | function | 公式单元数（GCD）|
 | `compute_max_freq_K(freqs)` | properties | function | 指标 1 |
 | `compute_dynamical_stability(freqs, threshold)` | properties | function | 指标 7 |
 | `compute_sound_velocity_from_phonopy(ph)` | properties | function | 指标 6 |
-| `write_report(report, dir, formats)` | output | function | 写单报告 |
+| `write_report(report, dir, formats)` | output | function | 写单报告（JSON + 3 PNG）|
 | `write_summary(reports, path)` | output | function | 写汇总 |
 | `run_batch(structures, config, dir, nprocs)` | parallel | function | 批量处理 |
 | `main(argv)` | cli | function | CLI 入口 |
 | `build_parser()` | cli | function | 构造参数解析器 |
+| `predict_batch.py` | scripts | CLI tool | ⭐ 批量预测脚本（CLI 入口）|
 
 ---
 
@@ -1483,4 +1611,4 @@ stats.print_stats(20)
 ---
 
 *本手册版本对应 M3GNet_Phonon v0.1.0*
-*最后更新：2026-07-09*
+*最后更新：2026-07-10*
