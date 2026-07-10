@@ -25,6 +25,10 @@ from typing import Any, Dict, Tuple
 
 # Reduce noise from the various ML backends
 warnings.filterwarnings("ignore")
+
+# Disable TorchDynamo JIT (requires MSVC, fails on Windows for MLIP models)
+import torch
+torch._dynamo.config.suppress_errors = True
 os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 
@@ -54,17 +58,16 @@ def _load_orb(model_name: str, device: str) -> Any:
     full_name = orb_map.get(model_name, model_name)
     orbff = getattr(pretrained, full_name)(
         device=device,
-        precision="float32-high" if device == "cuda" else "float32",
+        precision="float32-high" if device == "cuda" else "float32-high",
     )
-    return ORBCalculator(
-        model=orbff,
-        filter=orbff.heads["default"],
-    )
+    # ORBCalculator takes the full model, not a head
+    return ORBCalculator(model=orbff, device=device)
 
 
 def _load_sevennet(model_name: str, device: str) -> Any:
     """Load SevenNet (MDIL-SNU)."""
-    from sevennet.calculator import SevenNetCalculator
+    # The package is named 'sevenn' on PyPI; import path is 'sevenn.calculator'.
+    from sevenn.calculator import SevenNetCalculator
     return SevenNetCalculator(model=model_name, device=device)
 
 
