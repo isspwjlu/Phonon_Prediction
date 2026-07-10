@@ -10,8 +10,6 @@
 
 Compute phonon properties for crystals using the [MatGL](https://github.com/materialsvirtuallab/matgl) implementation of the [M3GNet](https://doi.org/10.1038/s43588-022-00349-3) universal machine learning interatomic potential.
 
-Companion tool to: **Loew et al., "Universal machine learning interatomic potentials are ready for phonons"**, *npj Comput. Mater.* **11**:178 (2025), [DOI: 10.1038/s41524-025-01650-1](https://doi.org/10.1038/s41524-025-01650-1).
-
 ### Features
 
 - **9 phonon properties** per structure: max frequency, entropy, Helmholtz free energy, heat capacity, DOS, average sound velocity, dynamical stability, band structure, force constants
@@ -172,8 +170,6 @@ MIT
 ## 中文
 
 使用 [MatGL](https://github.com/materialsvirtuallab/matgl) 实现的 [M3GNet](https://doi.org/10.1038/s43588-022-00349-3) 通用机器学习原子间势计算晶体声子性质。
-
-配套论文：**Loew et al., "Universal machine learning interatomic potentials are ready for phonons"**，*npj Comput. Mater.* **11**:178 (2025)，[DOI: 10.1038/s41524-025-01650-1](https://doi.org/10.1038/s41524-025-01650-1)。
 
 ### 特性
 
