@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "phonon-prediction"
 version = "0.1.0"
-description = "Phonon property calculations using MatGL M3GNet universal MLIP"
+description = "Phonon property calculations using 5 universal MLIPs"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -27,10 +27,12 @@ dev = [
 ]
 
 [project.scripts]
-phonon-prediction = "phonon_prediction.cli:main"
+phonon-prediction = "src.cli:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+# Treat src/ as a namespace package: install all top-level .py modules
+# under a single package 'src'. Users import as 'from src import cli' etc.
+[tool.setuptools]
+packages = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

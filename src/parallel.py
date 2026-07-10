@@ -9,13 +9,13 @@ from typing import Sequence
 
 from tqdm import tqdm
 
-from phonon_prediction.config import Config
-from phonon_prediction.io import read_structure
-from phonon_prediction.model import load_calculator
-from phonon_prediction.output import write_report, write_summary
-from phonon_prediction.phonon import build_and_compute
-from phonon_prediction.properties import PhononReport, compute_all
-from phonon_prediction.relax import relax_structure
+from src.config import Config
+from src.io import read_structure
+from src.model import load_calculator
+from src.output import write_report, write_summary
+from src.phonon import build_and_compute
+from src.properties import PhononReport, compute_all
+from src.relax import relax_structure
 
 
 def _process_one(args):

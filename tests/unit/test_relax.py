@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 from pymatgen.core import Lattice, Structure
 
-from phonon_prediction.model import load_calculator
-from phonon_prediction.relax import relax_structure, RelaxResult, _try_relax_with_filter, _get_atoms_and_filter
+from src.model import load_calculator
+from src.relax import relax_structure, RelaxResult, _try_relax_with_filter, _get_atoms_and_filter
 from ase import Atoms
 from ase.optimize import FIRE, BFGS
 

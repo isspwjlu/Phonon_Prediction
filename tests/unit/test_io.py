@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pymatgen.core import Structure, Lattice
 
-from phonon_prediction.io import read_structure, discover_inputs, UnsupportedFormatError
+from src.io import read_structure, discover_inputs, UnsupportedFormatError
 
 
 def test_read_structure_cif(examples_dir: Path):

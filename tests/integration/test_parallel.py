@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from phonon_prediction.config import Config
-from phonon_prediction.parallel import run_batch
+from src.config import Config
+from src.parallel import run_batch
 
 
 @pytest.mark.integration

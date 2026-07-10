@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 from pymatgen.core import Lattice, Structure
 
-from phonon_prediction.model import load_calculator
-from phonon_prediction.phonon import build_and_compute, PhononData
+from src.model import load_calculator
+from src.phonon import build_and_compute, PhononData
 
 
 def _make_si() -> Structure:

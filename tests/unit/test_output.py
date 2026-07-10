@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from phonon_prediction.properties import PhononReport
-from phonon_prediction.output import write_report, write_summary
+from src.properties import PhononReport
+from src.output import write_report, write_summary
 
 
 def _make_report(mid: str = "Si") -> PhononReport:
