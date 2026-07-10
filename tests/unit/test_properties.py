@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from pymatgen.core import Composition
 
-from m3gnet_phonon.properties import (
+from phonon_prediction.properties import (
     PhononReport,
     thz_to_kelvin,
     evcell_to_kjmol,

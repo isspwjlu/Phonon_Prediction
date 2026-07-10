@@ -1,1 +1,1 @@
-"""Test package for m3gnet_phonon."""
+"""Test package for phonon_prediction."""

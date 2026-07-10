@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from m3gnet_phonon import __version__
+from phonon_prediction import __version__
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -112,9 +112,9 @@ def _parse_mesh(s: str) -> tuple[int, int, int]:
 
 def cmd_compute(args: argparse.Namespace) -> int:
     """Run the compute command on one or more structures."""
-    from m3gnet_phonon.config import Config
-    from m3gnet_phonon.io import discover_inputs
-    from m3gnet_phonon.parallel import run_batch
+    from phonon_prediction.config import Config
+    from phonon_prediction.io import discover_inputs
+    from phonon_prediction.parallel import run_batch
 
     config = Config.from_yaml(Path(args.config) if args.config else None)
     overrides: dict = {}

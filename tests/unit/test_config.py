@@ -3,7 +3,7 @@
 from pathlib import Path
 import pytest
 
-from m3gnet_phonon.config import Config
+from phonon_prediction.config import Config
 
 
 def test_config_default_values():

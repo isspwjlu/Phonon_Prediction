@@ -85,9 +85,9 @@
 ### 2.1 模块结构
 
 ```
-src/m3gnet_phonon/
+src/phonon_prediction/
 ├── __init__.py         # 版本常量
-├── __main__.py         # python -m m3gnet_phonon 入口
+├── __main__.py         # python -m phonon_prediction 入口
 ├── cli.py              # argparse 命令行解析
 ├── config.py           # Config dataclass + YAML 加载
 ├── io.py               # 结构文件解析
@@ -177,8 +177,8 @@ pip install -e ".[dev]"
 #### 3.2.3 验证安装
 
 ```bash
-m3gnet-phonon --version
-# 输出: m3gnet-phonon 0.1.0
+phonon-prediction --version
+# 输出: phonon-prediction 0.1.0
 ```
 
 ### 3.3 首次运行配置
@@ -198,14 +198,14 @@ huggingface-cli download materialyze/M3GNet-MP-2021.2.8-PES \
 export HF_HUB_OFFLINE=1
 
 # 3. 运行
-m3gnet-phonon compute -i Si.cif -o ./out
+phonon-prediction compute -i Si.cif -o ./out
 ```
 
 #### 3.3.2 镜像或代理
 
 ```bash
 export HF_ENDPOINT=https://hf-mirror.com
-m3gnet-phonon compute -i Si.cif -o ./out
+phonon-prediction compute -i Si.cif -o ./out
 ```
 
 ### 3.4 依赖项
@@ -229,7 +229,7 @@ m3gnet-phonon compute -i Si.cif -o ./out
 ### 4.1 命令结构
 
 ```
-m3gnet-phonon [--version] {compute} [options]
+phonon-prediction [--version] {compute} [options]
 ```
 
 ### 4.2 全局选项
@@ -242,7 +242,7 @@ m3gnet-phonon [--version] {compute} [options]
 ### 4.3 `compute` 子命令
 
 ```
-m3gnet-phonon compute [options]
+phonon-prediction compute [options]
 ```
 
 #### 4.3.1 必选参数
@@ -255,7 +255,7 @@ m3gnet-phonon compute [options]
 
 | 参数 | 默认值 | 说明 |
 |------|--------|------|
-| `--output`, `-o DIR` | `./m3gnet_phonon_out/` | 输出根目录 |
+| `--output`, `-o DIR` | `./phonon_prediction_out/` | 输出根目录 |
 | `--config`, `-c FILE` | (内置默认) | YAML 配置文件 |
 | `--no-plots` | False | 跳过 PNG 生成，仅输出 JSON |
 | `--no-relax` | False | 跳过几何松弛（直接声子计算） |
@@ -276,13 +276,13 @@ m3gnet-phonon compute [options]
 #### 4.4.1 单结构
 
 ```bash
-m3gnet-phonon compute -i examples/Si.cif -o ./out
+phonon-prediction compute -i examples/Si.cif -o ./out
 ```
 
 #### 4.4.2 批量 + 并行
 
 ```bash
-m3gnet-phonon compute \
+phonon-prediction compute \
   -i ./materials/ \
   -o ./batch_results/ \
   -j 8 \
@@ -293,7 +293,7 @@ m3gnet-phonon compute \
 #### 4.4.3 自定义超胞
 
 ```bash
-m3gnet-phonon compute -i Si.cif -o ./out \
+phonon-prediction compute -i Si.cif -o ./out \
   --supercell '[[3,0,0],[0,3,0],[0,0,3]]' \
   --displacement 0.015
 ```
@@ -301,7 +301,7 @@ m3gnet-phonon compute -i Si.cif -o ./out \
 #### 4.4.4 快速测试模式（1x1x1 超胞 + 粗网格）
 
 ```bash
-m3gnet-phonon compute -i Si.cif -o ./quick \
+phonon-prediction compute -i Si.cif -o ./quick \
   --supercell '[[1,0,0],[0,1,0],[0,0,1]]' \
   --mesh 5,5,5 \
   --no-plots
@@ -310,7 +310,7 @@ m3gnet-phonon compute -i Si.cif -o ./quick \
 #### 4.4.5 仅 JSON 输出（用于流水线）
 
 ```bash
-m3gnet-phonon compute -i Si.cif -o ./out --no-plots
+phonon-prediction compute -i Si.cif -o ./out --no-plots
 ls out/Si/
 # report.json
 ```
@@ -344,13 +344,13 @@ output/
 ### 5.1 顶层导入
 
 ```python
-import m3gnet_phonon
-from m3gnet_phonon import (
+import phonon_prediction
+from phonon_prediction import (
     config, io, model, relax, phonon, properties, output, parallel, cli
 )
 ```
 
-### 5.2 `m3gnet_phonon.config`
+### 5.2 `phonon_prediction.config`
 
 #### `Config` dataclass
 
@@ -391,7 +391,7 @@ def merge_cli(self, **overrides) -> "Config":
 
 ```python
 from pathlib import Path
-from m3gnet_phonon.config import Config
+from phonon_prediction.config import Config
 
 # 默认
 cfg = Config()
@@ -406,7 +406,7 @@ cfg = cfg.merge_cli(nprocs=4, displacement=0.015)
 cfg.merge_cli(foo=1)  # → TypeError: Unknown config field: 'foo'
 ```
 
-### 5.3 `m3gnet_phonon.io`
+### 5.3 `phonon_prediction.io`
 
 #### `read_structure(path)`
 
@@ -424,7 +424,7 @@ def read_structure(path: str | Path) -> Structure:
 **示例**：
 
 ```python
-from m3gnet_phonon.io import read_structure
+from phonon_prediction.io import read_structure
 s = read_structure("Si.cif")
 print(s.composition.reduced_formula)  # "Si"
 print(s.lattice.a)  # 5.4309
@@ -440,12 +440,12 @@ def discover_inputs(path: str | Path) -> list[Path]:
 **示例**：
 
 ```python
-from m3gnet_phonon.io import discover_inputs
+from phonon_prediction.io import discover_inputs
 paths = discover_inputs("./materials/")
 # [PosixPath('materials/Si.cif'), PosixPath('materials/NaCl.cif'), ...]
 ```
 
-### 5.4 `m3gnet_phonon.model`
+### 5.4 `phonon_prediction.model`
 
 #### `load_calculator(model_name, device)`
 
@@ -468,7 +468,7 @@ def load_calculator(
 **示例**：
 
 ```python
-from m3gnet_phonon.model import load_calculator
+from phonon_prediction.model import load_calculator
 
 # CPU 强制
 calc = load_calculator(device="cpu")
@@ -477,7 +477,7 @@ calc = load_calculator(device="cpu")
 calc = load_calculator(device="auto")
 ```
 
-### 5.5 `m3gnet_phonon.relax`
+### 5.5 `phonon_prediction.relax`
 
 #### `RelaxResult` dataclass
 
@@ -521,8 +521,8 @@ def relax_structure(
 **示例**：
 
 ```python
-from m3gnet_phonon.relax import relax_structure
-from m3gnet_phonon.model import load_calculator
+from phonon_prediction.relax import relax_structure
+from phonon_prediction.model import load_calculator
 from pymatgen.core import Structure
 
 s = Structure.from_file("Si.cif")
@@ -536,7 +536,7 @@ else:
     print("Did not converge")
 ```
 
-### 5.6 `m3gnet_phonon.phonon`
+### 5.6 `phonon_prediction.phonon`
 
 #### `PhononData` dataclass
 
@@ -569,7 +569,7 @@ def build_and_compute(
 **示例**：
 
 ```python
-from m3gnet_phonon.phonon import build_and_compute
+from phonon_prediction.phonon import build_and_compute
 
 data = build_and_compute(
     relaxed_structure, calc,
@@ -581,7 +581,7 @@ print(f"commensurate freqs shape: {data.commensurate_frequencies.shape}")
 # (1, 6) for 2-atom primitive
 ```
 
-### 5.6.5 `m3gnet_phonon.band` ⭐ 新增
+### 5.6.5 `phonon_prediction.band` ⭐ 新增
 
 #### `BandStructureData` dataclass
 
@@ -622,10 +622,10 @@ def compute_band_with_seekpath(
 **使用示例**：
 
 ```python
-from m3gnet_phonon.io import read_structure
-from m3gnet_phonon.phonon import build_and_compute
-from m3gnet_phonon.model import load_calculator
-from m3gnet_phonon.band import compute_band_with_seekpath
+from phonon_prediction.io import read_structure
+from phonon_prediction.phonon import build_and_compute
+from phonon_prediction.model import load_calculator
+from phonon_prediction.band import compute_band_with_seekpath
 from pathlib import Path
 
 calc = load_calculator()
@@ -648,7 +648,7 @@ print(f"Space group: {band.primitive_structure.get_space_group_info()[1]}")
 | 简单立方 | Γ-X-M-Γ-R-X-M |
 | 正交 | Γ-Y-C₀-Γ-Z-A₀-T-Y-S-R-Z-T |
 
-### 5.7 `m3gnet_phonon.properties`
+### 5.7 `phonon_prediction.properties`
 
 #### `PhononReport` dataclass
 
@@ -724,7 +724,7 @@ def compute_sound_velocity_from_phonopy(phonopy_obj) -> float:
     """Average sound velocity (m/s) along x, y, z."""
 ```
 
-### 5.8 `m3gnet_phonon.output`
+### 5.8 `phonon_prediction.output`
 
 #### `write_report(report, output_dir, output_formats)`
 
@@ -765,13 +765,13 @@ def write_summary(reports: Sequence[PhononReport], output_path: Path) -> None:
 
 ```python
 from pathlib import Path
-from m3gnet_phonon.output import write_report, write_summary
+from phonon_prediction.output import write_report, write_summary
 
 write_report(report, Path("output/Si"), output_formats=["json", "png"])
 write_summary([report1, report2], Path("output/summary.json"))
 ```
 
-### 5.9 `m3gnet_phonon.parallel`
+### 5.9 `phonon_prediction.parallel`
 
 #### `run_batch(structures, config, output_dir, nprocs)`
 
@@ -793,13 +793,13 @@ def run_batch(
 
 ```python
 from pathlib import Path
-from m3gnet_phonon.io import read_structure, discover_inputs
-from m3gnet_phonon.model import load_calculator
-from m3gnet_phonon.relax import relax_structure
-from m3gnet_phonon.phonon import build_and_compute
-from m3gnet_phonon.properties import compute_all
-from m3gnet_phonon.output import write_report, write_summary
-from m3gnet_phonon.config import Config
+from phonon_prediction.io import read_structure, discover_inputs
+from phonon_prediction.model import load_calculator
+from phonon_prediction.relax import relax_structure
+from phonon_prediction.phonon import build_and_compute
+from phonon_prediction.properties import compute_all
+from phonon_prediction.output import write_report, write_summary
+from phonon_prediction.config import Config
 
 # 1. 加载结构
 paths = discover_inputs("./materials/")
@@ -1152,10 +1152,10 @@ GPU（M3GNet 强制）通常 5-10 倍加速。
 
 ```bash
 # 单进程: 10 结构 × 100s = 1000s
-m3gnet-phonon compute -i ./10_structs/ -o ./out -j 1
+phonon-prediction compute -i ./10_structs/ -o ./out -j 1
 
 # 8 并行: ~150s (≈ 6.5 倍加速，受限于共享内存)
-m3gnet-phonon compute -i ./10_structs/ -o ./out -j 8
+phonon-prediction compute -i ./10_structs/ -o ./out -j 8
 ```
 
 #### 10.2.2 粗网格快速筛选
@@ -1170,14 +1170,14 @@ phonon:
 #### 10.2.3 跳过 PNG
 
 ```bash
-m3gnet-phonon compute -i ... -o ... --no-plots
+phonon-prediction compute -i ... -o ... --no-plots
 # 节省约 1-2 秒 / 结构
 ```
 
 #### 10.2.4 跳过松弛
 
 ```bash
-m3gnet-phonon compute -i ... -o ... --no-relax
+phonon-prediction compute -i ... -o ... --no-relax
 # 仅当输入结构已是 PBE 平衡位置时
 # 节省 10-60 秒 / 结构
 ```
@@ -1220,7 +1220,7 @@ pytest -m "not slow"
 pytest
 
 # 覆盖率
-pytest --cov=src/m3gnet_phonon --cov-report=term-missing
+pytest --cov=src/phonon_prediction --cov-report=term-missing
 
 # 特定模块
 pytest tests/unit/test_properties.py -v
@@ -1283,7 +1283,7 @@ jobs:
 
 ### 12.1 常见错误
 
-#### Q1: `ModuleNotFoundError: No module named 'm3gnet_phonon'`
+#### Q1: `ModuleNotFoundError: No module named 'phonon_prediction'`
 
 **原因**：包未安装
 **解决**：
@@ -1311,7 +1311,7 @@ huggingface-cli download materialyze/M3GNet-PES-MatPES-PBE-2025.2 \
 export HF_HUB_OFFLINE=1
 
 # 选项 C：使用其他可达模型
-m3gnet-phonon compute -i Si.cif -o out --model-name M3GNet-MLI-2024.1.20-PES
+phonon-prediction compute -i Si.cif -o out --model-name M3GNet-MLI-2024.1.20-PES
 ```
 
 #### Q4: `ValueError: Invalid CIF`
@@ -1454,7 +1454,7 @@ def write_hdf5_report(report: PhononReport, path: Path) -> None:
 
 ```python
 # Snakemake rule
-rule m3gnet_phonon:
+rule phonon_prediction:
     input:
         struct="materials/{name}.cif"
     output:
@@ -1464,7 +1464,7 @@ rule m3gnet_phonon:
         mesh="20,20,20",
         nprocs=1
     shell:
-        "m3gnet-phonon compute -i {input.struct} -o results/{wildcards.name} "
+        "phonon-prediction compute -i {input.struct} -o results/{wildcards.name} "
         "--mesh {params.mesh} -j {params.nprocs} --no-plots"
 ```
 
@@ -1479,9 +1479,9 @@ profiler = cProfile.Profile()
 profiler.enable()
 
 # 你的代码
-from m3gnet_phonon.io import read_structure
-from m3gnet_phonon.phonon import build_and_compute
-from m3gnet_phonon.model import load_calculator
+from phonon_prediction.io import read_structure
+from phonon_prediction.phonon import build_and_compute
+from phonon_prediction.model import load_calculator
 
 s = read_structure("Si.cif")
 calc = load_calculator()

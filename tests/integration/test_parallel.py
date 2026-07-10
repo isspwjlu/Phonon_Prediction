@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from m3gnet_phonon.config import Config
-from m3gnet_phonon.parallel import run_batch
+from phonon_prediction.config import Config
+from phonon_prediction.parallel import run_batch
 
 
 @pytest.mark.integration

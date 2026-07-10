@@ -26,24 +26,24 @@ from pathlib import Path
 os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
 warnings.filterwarnings("ignore")
 
-from m3gnet_phonon.config import Config
-from m3gnet_phonon.io import read_structure
-from m3gnet_phonon.phonon import build_and_compute
-from m3gnet_phonon.properties import PhononReport, compute_all
-from m3gnet_phonon.relax import relax_structure
-from m3gnet_phonon.output import write_report, write_summary
+from phonon_prediction.config import Config
+from phonon_prediction.io import read_structure
+from phonon_prediction.phonon import build_and_compute
+from phonon_prediction.properties import PhononReport, compute_all
+from phonon_prediction.relax import relax_structure
+from phonon_prediction.output import write_report, write_summary
 
 
 def _make_calculator(backend: str, model_name: str, device: str = "cpu"):
     """Create a universal MLIP calculator in a worker process (lazy backend dispatch)."""
-    from m3gnet_phonon.model import load_calculator
+    from phonon_prediction.model import load_calculator
     return load_calculator(backend=backend, model_name=model_name, device=device)
 
 
 def _process_one(args):
     """Process a single structure; runs in a worker process."""
     material_id, path, config_dict, output_dir_str = args
-    from m3gnet_phonon.config import Config
+    from phonon_prediction.config import Config
     config = Config(**config_dict)
     output_dir = Path(output_dir_str)
     report_path = output_dir / material_id

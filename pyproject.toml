@@ -3,7 +3,7 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "m3gnet-phonon"
+name = "phonon-prediction"
 version = "0.1.0"
 description = "Phonon property calculations using MatGL M3GNet universal MLIP"
 readme = "README.md"
@@ -27,7 +27,7 @@ dev = [
 ]
 
 [project.scripts]
-m3gnet-phonon = "m3gnet_phonon.cli:main"
+phonon-prediction = "phonon_prediction.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

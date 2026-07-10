@@ -19,7 +19,7 @@ rcParams["axes.linewidth"] = 0.8
 rcParams["lines.linewidth"] = 1.2
 rcParams["savefig.dpi"] = 200
 
-from m3gnet_phonon.properties import PhononReport
+from phonon_prediction.properties import PhononReport
 
 
 # Color palette

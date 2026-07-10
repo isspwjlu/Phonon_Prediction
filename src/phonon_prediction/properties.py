@@ -127,7 +127,7 @@ def compute_all(
     structure : pymatgen.Structure
         The relaxed structure (used for formula and n_atoms).
     phonon_data : PhononData
-        Output from m3gnet_phonon.phonon.build_and_compute.
+        Output from phonon_prediction.phonon.build_and_compute.
     relax_energy_eV : float
         Total energy after relaxation (eV per cell).
     relax_volume_A3 : float
@@ -176,7 +176,7 @@ def compute_all(
 
     # Band structure (seekpath-based, smooth)
     try:
-        from m3gnet_phonon.band import compute_band_with_seekpath
+        from phonon_prediction.band import compute_band_with_seekpath
         band_data = compute_band_with_seekpath(
             structure, ph,
             supercell_matrix=None,

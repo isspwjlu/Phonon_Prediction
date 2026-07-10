@@ -19,7 +19,7 @@ def run_cli():
     """Return a function that runs the m3gnet-phonon CLI as a subprocess."""
     def _run(*args, timeout=120):
         return subprocess.run(
-            [sys.executable, "-m", "m3gnet_phonon", *args],
+            [sys.executable, "-m", "phonon_prediction", *args],
             capture_output=True,
             text=True,
             timeout=timeout,

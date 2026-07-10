@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from m3gnet_phonon.properties import PhononReport
-from m3gnet_phonon.output import write_report, write_summary
+from phonon_prediction.properties import PhononReport
+from phonon_prediction.output import write_report, write_summary
 
 
 def _make_report(mid: str = "Si") -> PhononReport:

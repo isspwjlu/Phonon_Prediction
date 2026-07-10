@@ -2,7 +2,7 @@
 
 import pytest
 
-from m3gnet_phonon.model import list_backends, default_models, BACKENDS, _load_m3gnet, _load_orb, _load_sevennet, _load_mattersim, _load_mace
+from phonon_prediction.model import list_backends, default_models, BACKENDS, _load_m3gnet, _load_orb, _load_sevennet, _load_mattersim, _load_mace
 
 
 def test_list_backends_returns_all_5():
@@ -51,7 +51,7 @@ def test_default_mace_is_medium():
 
 def test_load_calculator_unknown_backend_raises():
     """load_calculator raises ValueError on unknown backend."""
-    from m3gnet_phonon.model import load_calculator
+    from phonon_prediction.model import load_calculator
     with pytest.raises(ValueError, match="Unknown backend"):
         load_calculator(backend="not_a_real_backend")
 

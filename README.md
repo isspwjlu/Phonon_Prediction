@@ -27,21 +27,21 @@ cd M3GNet_Phonon
 pip install -e .
 
 # Single structure
-m3gnet-phonon compute -i examples/Si.cif -o ./out
+phonon-prediction compute -i examples/Si.cif -o ./out
 
 # Batch with 4 parallel workers
-m3gnet-phonon compute -i ./structures/ -o ./out -j 4
+phonon-prediction compute -i ./structures/ -o ./out -j 4
 ```
 
 ### Python API
 
 ```python
-from m3gnet_phonon.io import read_structure
-from m3gnet_phonon.model import load_calculator
-from m3gnet_phonon.relax import relax_structure
-from m3gnet_phonon.phonon import build_and_compute
-from m3gnet_phonon.properties import compute_all
-from m3gnet_phonon.output import write_report
+from phonon_prediction.io import read_structure
+from phonon_prediction.model import load_calculator
+from phonon_prediction.relax import relax_structure
+from phonon_prediction.phonon import build_and_compute
+from phonon_prediction.properties import compute_all
+from phonon_prediction.output import write_report
 
 s = read_structure("Si.cif")
 calc = load_calculator()  # M3GNet-MP-2025
@@ -74,13 +74,13 @@ pip install -e ".[dev]"
 ### CLI Usage
 
 ```
-m3gnet-phonon compute [options]
+phonon-prediction compute [options]
 
 Required:
   -i, --input PATH         Structure file or directory
 
 Output:
-  -o, --output DIR        Output directory (default: ./m3gnet_phonon_out/)
+  -o, --output DIR        Output directory (default: ./phonon_prediction_out/)
   -c, --config FILE       YAML config file
   --no-plots               Skip PNG generation
   --no-relax               Skip geometry relaxation
@@ -188,21 +188,21 @@ cd M3GNet_Phonon
 pip install -e .
 
 # 单结构
-m3gnet-phonon compute -i examples/Si.cif -o ./out
+phonon-prediction compute -i examples/Si.cif -o ./out
 
 # 批量 4 并行
-m3gnet-phonon compute -i ./structures/ -o ./out -j 4
+phonon-prediction compute -i ./structures/ -o ./out -j 4
 ```
 
 ### Python API
 
 ```python
-from m3gnet_phonon.io import read_structure
-from m3gnet_phonon.model import load_calculator
-from m3gnet_phonon.relax import relax_structure
-from m3gnet_phonon.phonon import build_and_compute
-from m3gnet_phonon.properties import compute_all
-from m3gnet_phonon.output import write_report
+from phonon_prediction.io import read_structure
+from phonon_prediction.model import load_calculator
+from phonon_prediction.relax import relax_structure
+from phonon_prediction.phonon import build_and_compute
+from phonon_prediction.properties import compute_all
+from phonon_prediction.output import write_report
 
 s = read_structure("Si.cif")
 calc = load_calculator()  # M3GNet-MP-2025
@@ -235,7 +235,7 @@ pip install -e ".[dev]"
 ### CLI 用法
 
 ```
-m3gnet-phonon compute [options]
+phonon-prediction compute [options]
 
 必选:
   -i, --input PATH         结构文件或目录

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from m3gnet_phonon.cli import build_parser, _parse_supercell, _parse_mesh, main
+from phonon_prediction.cli import build_parser, _parse_supercell, _parse_mesh, main
 
 
 def test_cli_version_flag(run_cli):
