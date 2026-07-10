@@ -1,12 +1,22 @@
+# Python
 __pycache__/
 *.py[cod]
+*$py.class
 *.egg-info/
+.eggs/
+
+# Testing
 .pytest_cache/
 .coverage
 htmlcov/
-dist/
+
+# Build
 build/
-*.egg
-.venv/
-venv/
-.m3gnet_phonon_cache/
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project-specific
+.benchmarks/
