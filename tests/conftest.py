@@ -16,10 +16,10 @@ def examples_dir() -> Path:
 
 @pytest.fixture
 def run_cli():
-    """Return a function that runs the m3gnet-phonon CLI as a subprocess."""
+    """Return a function that runs the phonon-prediction CLI as a subprocess."""
     def _run(*args, timeout=120):
         return subprocess.run(
-            [sys.executable, "-m", "phonon_prediction", *args],
+            [sys.executable, "-m", "src", *args],
             capture_output=True,
             text=True,
             timeout=timeout,
